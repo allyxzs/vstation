@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VStation — Hub de biblioteca de jogos e gerenciador de downloads</title>
+<style>
+  :root{ --bg:#14101d; --panel:#241d33; --panel2:#2d2440; --text:#f2eefc; --muted:#b9aed6;
+    --accent:#ff5c8a; --accent2:#35d0ff; --ok:#3ddc97; --warn:#ffd23f; --bad:#ff6b6b; --line:#3a2f52; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header{ display:flex; align-items:center; gap:14px; padding:18px 22px 10px; flex-wrap:wrap; }
+  #mascot{ width:56px; height:56px; image-rendering:pixelated; border:3px solid var(--line); border-radius:10px; background:#1b1428; }
+  #logo{ height:56px; width:auto; border:3px solid var(--line); border-radius:10px; display:block; background:#000; }
+  h1{ margin:0; font-size:30px; } h1 b{ color:var(--accent); }
+  .sub{ color:var(--muted); margin:2px 0 0; max-width:720px; }
+  .legal{ display:inline-block; margin-top:6px; font-size:12px; color:var(--ok); background:#123626; border:1px solid #1f6b47; padding:3px 8px; border-radius:20px; }
+  nav{ display:flex; gap:8px; padding:8px 22px; flex-wrap:wrap; }
+  nav button{ background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 16px; font-size:15px; cursor:pointer; }
+  nav button.active{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  main{ padding:6px 22px 30px; max-width:1200px; }
+  .tab{ display:none; } .tab.active{ display:block; }
+  .stats{ display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 16px; }
+  .stat{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:130px; }
+  .stat b{ font-size:22px; color:var(--accent2); display:block; } .stat span{ color:var(--muted); font-size:13px; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input[type=text], input[type=url], select{ background:#1b1428; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font-size:15px; }
+  input[type=text]{ flex:1; min-width:180px; } input[type=url]{ flex:1; min-width:220px; }
+  button{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  button.ghost{ background:transparent; }
+  button:disabled{ opacity:.45; cursor:default; }
+  .badge{ display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; background:#1b1428; border:1px solid var(--line); color:var(--muted); }
+  .badge.console{ color:var(--accent2); border-color:#1d5a73; }
+  .badge.fav{ color:var(--warn); border-color:#6b5a1f; }
+  .item{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:13px 15px; margin-bottom:10px; }
+  .item h3{ margin:0 0 4px; font-size:17px; } .item p{ margin:4px 0; color:var(--muted); font-size:14px; }
+  .item .meta{ font-size:13px; color:var(--muted); }
+  .bar{ height:12px; background:#1b1428; border-radius:8px; overflow:hidden; margin:8px 0 4px; border:1px solid var(--line); }
+  .bar > div{ height:100%; background:linear-gradient(90deg,var(--accent2),var(--ok)); width:0%; transition:width .2s; }
+  .small{ font-size:13px; color:var(--muted); }
+  .ok{ color:var(--ok); } .warn{ color:var(--warn); } .bad{ color:var(--bad); }
+  .mono{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; word-break:break-all; }
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  td, th{ padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th{ color:var(--muted); font-weight:600; }
+  footer{ padding:0 22px 26px; color:var(--muted); font-size:13px; }
+  footer a{ color:var(--accent2); }
+  @media (max-width:640px){ #logo{ height:44px; } header{ padding:14px 14px 6px; } nav, main, footer{ padding-left:14px; padding-right:14px; } }
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div>
+    <img id="logo" src="data:image/jpeg;base64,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" alt="VStation">
+    <p class="sub">Hub de biblioteca de jogos e gerenciador de downloads — catálogo, fila, verificação e extração, tudo no navegador.</p>
+    <span class="legal">✓ Só fontes legais — Internet Archive: coleções públicas, homebrew e domínio público. Nada de jogos comerciais, nada de descriptografia.</span>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="catalogo" class="active">🗂️ Catálogo</button>
+  <button data-tab="downloads">⬇️ Downloads <span id="dl-count"></span></button>
+  <button data-tab="biblioteca">📚 Biblioteca</button>
+  <button data-tab="ferramentas">🔧 Verificar / Extrair</button>
+</nav>
+
+<main>
+  <!-- ============ CATÁLOGO ============ -->
+  <section id="tab-catalogo" class="tab active">
+    <div class="stats">
+      <div class="stat"><b id="st-catalogo">0</b><span>itens no catálogo</span></div>
+      <div class="stat"><b id="st-biblioteca">0</b><span>na biblioteca</span></div>
+      <div class="stat"><b id="st-favs">0</b><span>favoritos</span></div>
+      <div class="stat"><b id="st-baixados">0</b><span>downloads concluídos</span></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input type="text" id="q" placeholder="Buscar por nome… (ex.: doom, tetris, pong)">
+        <select id="f-console"><option value="">Todos os consoles</option></select>
+        <select id="f-tipo"><option value="">Todos os tipos</option><option>Jogo</option><option>Demo</option><option>Utilitário</option><option>Trilha sonora</option><option>Documento</option></select>
+        <button id="btn-buscar" class="primary">🔍 Buscar</button>
+        <button id="btn-ia" title="Buscar na API pública do Internet Archive">🌐 Buscar no Archive.org</button>
+      </div>
+      <p class="small" id="ia-status">Catálogo de exemplo embutido — funciona offline. A busca no Archive.org usa a API pública (advancedsearch + metadata) e só lista coleções públicas.</p>
+      <div class="row" style="margin-top:8px">
+        <span class="small">Coleções sugeridas:</span>
+        <button class="ghost" data-iaq="collection:(opensource) AND mediatype:(software)">Código aberto</button>
+        <button class="ghost" data-iaq="collection:(pub_domain) AND mediatype:(movies)">Domínio público</button>
+        <button class="ghost" data-iaq="title:(doom) AND mediatype:(software)">Doom (livre)</button>
+      </div>
+    </div>
+    <div id="lista-catalogo"></div>
+  </section>
+
+  <!-- ============ DOWNLOADS ============ -->
+  <section id="tab-downloads" class="tab">
+    <div class="card">
+      <div class="row">
+        <input type="url" id="url-custom" placeholder="Ou cole uma URL direta de arquivo (https://…)">
+        <button id="btn-add-url" class="primary">＋ Adicionar download</button>
+        <button id="btn-limpar-concluidos" class="ghost">Limpar concluídos</button>
+      </div>
+      <p class="small">Downloads segmentados em 4 partes em paralelo quando o servidor aceita <span class="mono">Range</span> (como o NexPS fazia com curl multi). Pausar e retomar usa <span class="mono">Range</span> — nada é baixado duas vezes.</p>
+    </div>
+    <div id="lista-downloads"><p class="small">Nenhum download ainda. Adicione um item do catálogo ou cole uma URL.</p></div>
+  </section>
+
+  <!-- ============ BIBLIOTECA ============ -->
+  <section id="tab-biblioteca" class="tab">
+    <div class="card">
+      <div class="row">
+        <input type="text" id="q-lib" placeholder="Buscar na biblioteca…">
+        <select id="f-lib-console"><option value="">Todos os consoles</option></select>
+        <button id="btn-export-lib" class="primary">⬇ Exportar JSON</button>
+        <button id="btn-import-lib">⬆ Importar JSON</button>
+        <input type="file" id="file-import-lib" accept="application/json,.json" hidden>
+      </div>
+      <p class="small">A biblioteca guarda os metadados dos itens (nome, console, tamanho, checksum). Os arquivos baixados ficam na pasta de downloads do navegador.</p>
+    </div>
+    <div id="lista-biblioteca"></div>
+  </section>
+
+  <!-- ============ FERRAMENTAS ============ -->
+  <section id="tab-ferramentas" class="tab">
+    <div class="card">
+      <h3 style="margin-top:0">🔐 Verificar checksum</h3>
+      <div class="row">
+        <input type="file" id="file-hash">
+        <select id="hash-algo"><option>SHA-1</option><option>SHA-256</option></select>
+        <input type="text" id="hash-esperado" placeholder="Checksum esperado (opcional)">
+        <button id="btn-hash" class="primary">Calcular</button>
+      </div>
+      <p id="hash-resultado" class="mono small"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">📦 Explorar arquivo .zip</h3>
+      <div class="row">
+        <input type="file" id="file-zip" accept=".zip,application/zip">
+        <span class="small">Lista os arquivos dentro do .zip (stored e deflate) e extrai entradas no navegador, sem servidor.</span>
+      </div>
+      <div id="zip-lista"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Feito com ♥ e JavaScript puro — seus dados nunca saem do seu navegador.<br>
+  Parte da família Forge, junto com <a href="https://allyxzs.github.io/beatforge/">BeatForge</a> (beat maker), <a href="https://allyxzs.github.io/pixelforge/">PixelForge</a> (pixel art), <a href="https://allyxzs.github.io/paletteforge/">PaletteForge</a> (paletas), <a href="https://allyxzs.github.io/tileforge/">TileForge</a> (mapas em tiles), <a href="https://allyxzs.github.io/sfxforge/">SfxForge</a> (efeitos sonoros), <a href="https://allyxzs.github.io/storyforge/">StoryForge</a> (diálogos), <a href="https://allyxzs.github.io/animforge/">AnimForge</a> (animações), <a href="https://allyxzs.github.io/questforge/">QuestForge</a> (quests) e <a href="https://allyxzs.github.io/itemforge/">ItemForge</a> (itens).
+</footer>
+
+<script>
+"use strict";
+/* ================= Mascote Lia (mesmo mapa 16x16 dos outros Forges, 166 px opacos) ================= */
+const LIA_COLORS = { H:"#99293f", S:"#eaa886", E:"#2f6fd0", B:"#23232b", W:"#f5f5f5" };
+const LIA_MAP = [
+  "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..",
+  "..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...",
+  "...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..",
+  "..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."
+];
+(function drawMascot(){
+  const m=document.getElementById("mascot"), ctx=m.getContext("2d");
+  ctx.imageSmoothingEnabled=false;
+  LIA_MAP.forEach((row,y)=>{ for(let x=0;x<16;x++){ const col=LIA_COLORS[row[x]]; if(col){ ctx.fillStyle=col; ctx.fillRect(x,y,1,1); } } });
+})();
+
+/* ================= Catálogo de exemplo (embutido, funciona offline) ================= */
+const EXEMPLO = [
+  { id:"ex-freedoom", title:"Freedoom — Phase 1 & 2", console:"PC (DOS)", type:"Jogo", year:2023, size:18600000, sizeLabel:"18,6 MB", sha1:null, url:"https://archive.org/download/freedoom/freedoom-0.13.0.zip", source:"exemplo", desc:"Recriação livre e gratuita do Doom clássico — IWADs, mapas e sons feitos pela comunidade, sem nenhum arquivo comercial." },
+  { id:"ex-supertux", title:"SuperTux", console:"PC", type:"Jogo", year:2023, size:42100000, sizeLabel:"42,1 MB", sha1:null, url:"https://archive.org/download/supertux/supertux-0.6.3.zip", source:"exemplo", desc:"Jogo de plataforma 2D de código aberto estrelando o Tux, o pinguim do Linux." },
+  { id:"ex-wesnoth", title:"Battle for Wesnoth", console:"PC", type:"Jogo", year:2024, size:512000000, sizeLabel:"512 MB", sha1:null, url:"https://archive.org/download/wesnoth/wesnoth-1.18.zip", source:"exemplo", desc:"Jogo de estratégia por turnos, fantasia, 100% gratuito e de código aberto." },
+  { id:"ex-openttd", title:"OpenTTD", console:"PC", type:"Jogo", year:2024, size:12400000, sizeLabel:"12,4 MB", sha1:null, url:"https://archive.org/download/openttd/openttd-14.1.zip", source:"exemplo", desc:"Clone aberto do Transport Tycoon Deluxe — construa ferrovias, estradas e aeroportos." },
+  { id:"ex-pong", title:"Pong Homebrew (demo)", console:"Switch (homebrew)", type:"Demo", year:2024, size:240000, sizeLabel:"240 KB", sha1:null, url:"https://archive.org/download/pong-homebrew/pong.nro", source:"exemplo", desc:"Demo homebrew de Pong para Nintendo Switch — código aberto, feita para testar o homebrew." },
+  { id:"ex-2048", title:"2048 — edição web", console:"Web", type:"Jogo", year:2023, size:180000, sizeLabel:"180 KB", sha1:null, url:"https://archive.org/download/2048-web/2048.zip", source:"exemplo", desc:"O clássico 2048 em HTML/JS — junte os números até 2048." },
+  { id:"ex-colobot", title:"Colobot: Gold Edition", console:"PC", type:"Jogo", year:2023, size:98000000, sizeLabel:"98 MB", sha1:null, url:"https://archive.org/download/colobot/colobot-gold.zip", source:"exemplo", desc:"Jogo educativo de programação com robôs — código aberto, originalmente da Epsitec." },
+  { id:"ex-0ad", title:"0 A.D. — Empires Ascendant", console:"PC", type:"Jogo", year:2024, size:640000000, sizeLabel:"640 MB", sha1:null, url:"https://archive.org/download/0ad/0ad-0.27.zip", source:"exemplo", desc:"Jogo de estratégia em tempo real sobre a Antiguidade — gratuito e de código aberto." }
+];
+const SEGMENTOS = 4; // partes paralelas, como o curl multi do NexPS
+const LS_LIB = "vstation_library_v1", LS_FAV = "vstation_favs_v1";
+
+/* ================= Estado ================= */
+let catalogo = EXEMPLO.slice();
+let biblioteca = load(LS_LIB, []);
+let favoritos = load(LS_FAV, []);
+let downloads = []; // jobs
+let jobSeq = 0;
+let iaFiles = {}; // id -> arquivos (metadata)
+
+function load(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v)?v:def; }catch(e){ return def; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function fmtBytes(n){ if(!n && n!==0) return "—"; const u=["B","KB","MB","GB"]; let i=0, x=n; while(x>=1024 && i<u.length-1){ x/=1024; i++; } return x.toFixed(x>=100||i===0?0:1).replace(".",",")+" "+u[i]; }
+function fmtTempo(s){ if(!isFinite(s)||s==null) return "—"; s=Math.round(s); return s<60 ? s+"s" : Math.floor(s/60)+"min "+(s%60)+"s"; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hex(buf){ return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
+async function sha(algo, buf){ return hex(await crypto.subtle.digest(algo, buf)); }
+
+/* ================= Abas ================= */
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click", ()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("tab-"+b.dataset.tab).classList.add("active");
+}));
+
+/* ================= Catálogo: render, busca, filtros ================= */
+function consoles(){ return [...new Set(catalogo.map(i=>i.console))].sort(); }
+function fillConsoleSelects(){
+  const opts = consoles().map(c=>`<option>${esc(c)}</option>`).join("");
+  document.getElementById("f-console").innerHTML = `<option value="">Todos os consoles</option>`+opts;
+  document.getElementById("f-lib-console").innerHTML = `<option value="">Todos os consoles</option>`+opts;
+}
+function filtrarCatalogo(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const c = document.getElementById("f-console").value, t = document.getElementById("f-tipo").value;
+  return catalogo.filter(i => (!q || i.title.toLowerCase().includes(q) || (i.desc||"").toLowerCase().includes(q))
+    && (!c || i.console===c) && (!t || i.type===t));
+}
+function renderCatalogo(){
+  const lista = filtrarCatalogo();
+  document.getElementById("st-catalogo").textContent = catalogo.length;
+  document.getElementById("st-biblioteca").textContent = biblioteca.length;
+  document.getElementById("st-favs").textContent = favoritos.length;
+  document.getElementById("st-baixados").textContent = downloads.filter(d=>d.status==="concluido").length;
+  const el = document.getElementById("lista-catalogo");
+  if(!lista.length){ el.innerHTML = `<p class="small">Nenhum item encontrado com esses filtros.</p>`; return; }
+  el.innerHTML = lista.map(i=>{
+    const fav = favoritos.includes(i.id);
+    const naBib = biblioteca.some(b=>b.id===i.id);
+    const files = iaFiles[i.id];
+    return `<div class="item" data-id="${esc(i.id)}">
+      <h3>${esc(i.title)} ${fav?'<span class="badge fav">★ favorito</span>':""} ${i.source==="ia"?'<span class="badge">Archive.org</span>':""}</h3>
+      <p>${esc(i.desc||"")}</p>
+      <p class="meta"><span class="badge console">${esc(i.console)}</span> <span class="badge">${esc(i.type)}</span> ${i.year||""} · ${esc(i.sizeLabel||fmtBytes(i.size))} ${i.sha1?`· <span class="mono">SHA-1 ${esc(i.sha1.slice(0,12))}…</span>`:""}</p>
+      <div class="row">
+        <button class="primary" data-act="baixar">⬇ Baixar</button>
+        <button data-act="bib">${naBib?"✓ Na biblioteca":"＋ Biblioteca"}</button>
+        <button data-act="fav">${fav?"★ Desfavoritar":"☆ Favoritar"}</button>
+        ${i.source==="ia" && !files ? `<button data-act="arquivos">📄 Ver arquivos</button>` : ""}
+      </div>
+      ${files ? `<div class="small" style="margin-top:8px"><b>Arquivos no Archive.org:</b><br>` + files.map(f=>`<span class="mono">${esc(f.name)}</span> · ${fmtBytes(f.size)} ${f.sha1?`· SHA-1 ${esc(f.sha1.slice(0,12))}…`:""} <button data-act="baixar-arquivo" data-name="${esc(f.name)}" data-size="${f.size||""}" data-sha1="${esc(f.sha1||"")}">⬇</button>`).join("<br>") + `</div>` : ""}
+    </div>`;
+  }).join("");
+}
+document.getElementById("lista-catalogo").addEventListener("click", async ev=>{
+  const btn = ev.target.closest("button"); if(!btn) return;
+  const card = ev.target.closest(".item"); const id = card.dataset.id;
+  const item = catalogo.find(i=>i.id===id); if(!item) return;
+  const act = btn.dataset.act;
+  if(act==="baixar") startDownload(item);
+  else if(act==="bib"){ toggleBiblioteca(item); }
+  else if(act==="fav"){ toggleFav(item.id); }
+  else if(act==="arquivos"){ await carregarArquivosIA(item); }
+  else if(act==="baixar-arquivo"){
+    const name = btn.dataset.name;
+    const fileItem = { id:item.id+":"+name, title:item.title+" — "+name, console:item.console, type:item.type,
+      size: btn.dataset.size?+btn.dataset.size:null, sha1: btn.dataset.sha1||null,
+      url:"https://archive.org/download/"+item.id+"/"+encodeURIComponent(name), source:"ia", desc:item.desc };
+    startDownload(fileItem);
+  }
+});
+function toggleFav(id){
+  favoritos = favoritos.includes(id) ? favoritos.filter(f=>f!==id) : [...favoritos, id];
+  save(LS_FAV, favoritos); renderCatalogo();
+}
+function toggleBiblioteca(item){
+  if(biblioteca.some(b=>b.id===item.id)) biblioteca = biblioteca.filter(b=>b.id!==item.id);
+  else biblioteca = [...biblioteca, { id:item.id, title:item.title, console:item.console, type:item.type, size:item.size, sizeLabel:item.sizeLabel, year:item.year, sha1:item.sha1, url:item.url, desc:item.desc, added:Date.now() }];
+  save(LS_LIB, biblioteca); renderCatalogo(); renderBiblioteca();
+}
+["q","f-console","f-tipo"].forEach(id=>document.getElementById(id).addEventListener("input", renderCatalogo));
+document.getElementById("btn-buscar").addEventListener("click", renderCatalogo);
+
+/* ================= Internet Archive (API pública) ================= */
+async function buscarIA(q){
+  const st = document.getElementById("ia-status");
+  st.textContent = "Buscando no Archive.org…";
+  try{
+    const url = "https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&fl[]=mediatype&rows=20&page=1&output=json";
+    const r = await fetch(url); if(!r.ok) throw new Error("HTTP "+r.status);
+    const j = await r.json();
+    const docs = (j.response && j.response.docs) || [];
+    const novos = docs.map(d=>({ id:d.identifier, title:d.title||d.identifier, console:"Archive.org", type:"Jogo",
+      year:d.year||null, size:null, sizeLabel:"ver arquivos", sha1:null,
+      url:"https://archive.org/download/"+d.identifier+"/", source:"ia",
+      desc:"Coleção pública do Internet Archive"+(d.creator?(" — "+d.creator):"")+". Clique em “Ver arquivos” para listar os arquivos." }));
+    // mescla sem duplicar ids
+    novos.forEach(n=>{ if(!catalogo.some(c=>c.id===n.id)) catalogo.push(n); });
+    fillConsoleSelects(); renderCatalogo();
+    st.textContent = docs.length ? docs.length+" resultado(s) do Archive.org adicionado(s) ao catálogo." : "Nenhum resultado no Archive.org para essa busca.";
+  }catch(e){
+    st.textContent = "Não foi possível falar com o Archive.org agora ("+e.message+"). O catálogo de exemplo continua disponível offline.";
+  }
+}
+document.getElementById("btn-ia").addEventListener("click", ()=>{
+  const q = document.getElementById("q").value.trim() || "collection:(opensource) AND mediatype:(software)";
+  buscarIA(q);
+});
+document.querySelectorAll("[data-iaq]").forEach(b=>b.addEventListener("click", ()=>buscarIA(b.dataset.iaq)));
+async function carregarArquivosIA(item){
+  const st = document.getElementById("ia-status");
+  st.textContent = "Carregando arquivos de "+item.id+"…";
+  try{
+    const r = await fetch("https://archive.org/metadata/"+encodeURIComponent(item.id));
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j = await r.json();
+    const files = (j.files||[]).filter(f=>f.name && !f.name.endsWith("_files.xml") && !f.name.endsWith("_meta.sqlite") && !f.name.endsWith("_meta.xml") && f.size>0)
+      .map(f=>({ name:f.name, size:+f.size||0, sha1:f.sha1||null, format:f.format||"" }));
+    iaFiles[item.id] = files;
+    renderCatalogo();
+    st.textContent = files.length+" arquivo(s) listado(s) para "+item.id+".";
+  }catch(e){
+    st.textContent = "Não foi possível listar os arquivos de "+item.id+" ("+e.message+").";
+  }
+}
+
+/* ================= Downloads: segmentado + pausa/retomada ================= */
+function novoJob(item){
+  return { id:"job"+(++jobSeq), item, total:item.size||null, received:0, status:"baixando",
+    parts:[], blob:null, startedAt:Date.now(), lastTick:Date.now(), lastBytes:0, speed:0,
+    controllers:[], chunks:[], sha1:null, error:null };
+}
+function jobHtml(d){
+  const pct = d.total ? Math.min(100, Math.round(d.received/d.total*100)) : null;
+  const statusTxt = { baixando:"Baixando…", pausado:"Pausado", concluido:"✓ Concluído", erro:"✗ Erro", cancelado:"Cancelado" }[d.status]||d.status;
+  return `<div class="item" data-job="${d.id}">
+    <h3>${esc(d.item.title)}</h3>
+    <p class="meta"><span class="mono">${esc(d.item.url)}</span></p>
+    <div class="bar"><div style="width:${pct??0}%"></div></div>
+    <p class="small dl-prog">${statusTxt} · ${fmtBytes(d.received)}${d.total?(" / "+fmtBytes(d.total)+" · "+(pct??0)+"%"):""} · ${fmtBytes(d.speed)}/s · ETA ${fmtTempo(d.eta)} ${d.parts.length?(" · "+d.parts.length+" partes"):""}</p>
+    ${d.sha1?`<p class="small mono">SHA-1: ${d.sha1} ${d.item.sha1 ? (d.sha1===d.item.sha1.toLowerCase() ? '<span class="ok">✓ confere com os metadados</span>' : '<span class="bad">⚠ diverge dos metadados ('+esc(d.item.sha1)+')</span>') : '<span class="small">(sem checksum nos metadados para comparar)</span>'}</p>`:""}
+    ${d.error?`<p class="small bad">${esc(d.error)}</p>`:""}
+    <div class="row">
+      ${d.status==="baixando" ? `<button data-dact="pausar">⏸ Pausar</button>` : ""}
+      ${d.status==="pausado" ? `<button data-dact="retomar" class="primary">▶ Retomar</button>` : ""}
+      ${d.status==="baixando"||d.status==="pausado" ? `<button data-dact="cancelar">✕ Cancelar</button>` : ""}
+      ${d.status==="concluido" && d.blob ? `<button data-dact="salvar" class="primary">💾 Salvar arquivo</button>` : ""}
+      ${d.status==="concluido" && d.blob && /\.zip$/i.test(d.item.title) ? `<button data-dact="explorar-zip">📦 Explorar .zip</button>` : ""}
+    </div>
+  </div>`;
+}
+function renderDownloads(){
+  const el = document.getElementById("lista-downloads");
+  document.getElementById("dl-count").textContent = downloads.filter(d=>d.status==="baixando").length ? "("+downloads.filter(d=>d.status==="baixando").length+")" : "";
+  if(!downloads.length){ el.innerHTML = `<p class="small">Nenhum download ainda. Adicione um item do catálogo ou cole uma URL.</p>`; return; }
+  el.innerHTML = downloads.map(jobHtml).join("");
+  document.getElementById("st-baixados").textContent = downloads.filter(d=>d.status==="concluido").length;
+}
+/* Atualiza só a barra e o texto de progresso, sem recriar o DOM — os botões
+   Pausar/Retomar/Cancelar ficam clicáveis durante o download. */
+function updateDownloadUI(job){
+  const card = document.querySelector(`#lista-downloads .item[data-job="${job.id}"]`);
+  if(!card) return;
+  const pct = job.total ? Math.min(100, Math.round(job.received/job.total*100)) : 0;
+  const bar = card.querySelector(".bar > div");
+  if(bar) bar.style.width = pct+"%";
+  const prog = card.querySelector(".dl-prog");
+  if(prog) prog.textContent = "Baixando… · "+fmtBytes(job.received)+(job.total?(" / "+fmtBytes(job.total)+" · "+pct+"%"):"")+" · "+fmtBytes(job.speed)+"/s · ETA "+fmtTempo(job.eta)+(job.parts.length?(" · "+job.parts.length+" partes"):"");
+}
+document.getElementById("lista-downloads").addEventListener("click", ev=>{
+  const btn = ev.target.closest("button"); if(!btn) return;
+  const card = ev.target.closest(".item"); const job = downloads.find(d=>d.id===card.dataset.job); if(!job) return;
+  const act = btn.dataset.dact;
+  if(act==="pausar") pausarJob(job);
+  else if(act==="retomar") retomarJob(job);
+  else if(act==="cancelar") cancelarJob(job);
+  else if(act==="salvar") salvarBlob(job);
+  else if(act==="explorar-zip") explorarZipBlob(job.blob, job.item.title);
+});
+function salvarBlob(job){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(job.blob);
+  a.download = job.item.title.replace(/[\\/:*?"<>|]/g,"_").slice(0,120);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+async function startDownload(item){
+  const job = novoJob(item);
+  downloads.unshift(job);
+  // aba de downloads
+  document.querySelector('nav button[data-tab="downloads"]').click();
+  renderDownloads();
+  await runJob(job);
+}
+function tickSpeed(job){
+  const now = Date.now();
+  const dt = (now - job.lastTick)/1000;
+  if(dt >= 0.5){ job.speed = Math.round((job.received - job.lastBytes)/dt); job.lastTick = now; job.lastBytes = job.received; }
+  job.eta = (job.total && job.speed>0) ? (job.total-job.received)/job.speed : null;
+}
+async function runJob(job){
+  const url = job.item.url;
+  try{
+    // Descobre tamanho e suporte a Range (HEAD; se falhar, tenta GET)
+    let total = job.total, aceitaRange = false;
+    try{
+      const h = await fetch(url, { method:"HEAD" });
+      if(h.ok){ total = +h.headers.get("content-length") || total; aceitaRange = /bytes/i.test(h.headers.get("accept-ranges")||""); }
+    }catch(e){ /* sem HEAD: segue com GET */ }
+    job.total = total;
+    const segmentado = aceitaRange && total && total > 256*1024;
+    if(segmentado){
+      await runSegmentado(job, url, total);
+    }else{
+      await runUnico(job, url, total);
+    }
+    if(job.status!=="baixando") return; // pausado/cancelado no meio do caminho: não conclui
+    job.blob = new Blob(job.chunks);
+    try{ job.sha1 = await sha("SHA-1", await job.blob.arrayBuffer()); }catch(e){ job.sha1 = null; }
+    job.status = "concluido"; // só marca concluído depois do checksum, para não haver corrida
+    renderDownloads();
+  }catch(e){
+    if(job.status==="pausado" || job.status==="cancelado"){ renderDownloads(); return; }
+    job.status = "erro"; job.error = String(e.message||e);
+    renderDownloads();
+  }
+}
+async function runUnico(job, url, total){
+  const start = job.received;
+  const headers = start>0 ? { Range:"bytes="+start+"-" } : {};
+  const ctrl = new AbortController(); job.controllers = [ctrl];
+  const r = await fetch(url, { headers, signal:ctrl.signal });
+  if(!r.ok && r.status!==206) throw new Error("HTTP "+r.status);
+  if(!job.total){ const len = r.headers.get("content-length"); job.total = len ? +len + start : null; }
+  const reader = r.body.getReader();
+  job.reader = reader;
+  try{
+    for(;;){
+      const { done, value } = await reader.read();
+      if(done) break;
+      job.chunks.push(value); job.received += value.byteLength;
+      tickSpeed(job); updateDownloadUI(job);
+    }
+  }finally{ job.reader = null; job.controllers = []; }
+}
+async function runSegmentado(job, url, total){
+  const n = SEGMENTOS;
+  const partSize = Math.ceil(total/n);
+  if(!job.parts.length){
+    job.parts = Array.from({length:n}, (_,i)=>({ start:i*partSize, end:Math.min(total-1,(i+1)*partSize-1), received:0, chunks:[], done:false }));
+  }
+  job.controllers = [];
+  const tarefas = job.parts.map(async (p)=>{
+    if(p.done) return;
+    const ctrl = new AbortController(); job.controllers.push(ctrl);
+    const from = p.start + p.received;
+    if(from > p.end){ p.done = true; return; }
+    const r = await fetch(url, { headers:{ Range:`bytes=${from}-${p.end}` }, signal:ctrl.signal });
+    if(!r.ok && r.status!==206) throw new Error("HTTP "+r.status);
+    const reader = r.body.getReader();
+    try{
+      for(;;){
+        const { done, value } = await reader.read();
+        if(done) break;
+        p.chunks.push(value); p.received += value.byteLength; job.received += value.byteLength;
+        tickSpeed(job); updateDownloadUI(job);
+      }
+      p.done = true;
+    }catch(e){
+      if(ctrl.signal.aborted) return; // pausa: parte fica incompleta e retoma depois
+      throw e;
+    }
+  });
+  await Promise.all(tarefas);
+  if(job.status==="cancelado") return;
+  // só conclui quando todas as partes terminarem
+  if(!job.parts.every(p=>p.done)) return;
+  job.chunks = [];
+  job.parts.forEach(p=>p.chunks.forEach(c=>job.chunks.push(c)));
+}
+function pausarJob(job){
+  if(job.status!=="baixando") return;
+  job.status = "pausado";
+  job.controllers.forEach(c=>{ try{ c.abort(); }catch(e){} });
+  if(job.reader){ try{ job.reader.cancel(); }catch(e){} }
+  job.controllers = []; job.reader = null;
+  renderDownloads();
+}
+async function retomarJob(job){
+  if(job.status!=="pausado") return;
+  job.status = "baixando"; job.lastTick = Date.now(); job.lastBytes = job.received;
+  renderDownloads();
+  await runJob(job);
+}
+function cancelarJob(job){
+  job.status = "cancelado";
+  job.controllers.forEach(c=>{ try{ c.abort(); }catch(e){} });
+  if(job.reader){ try{ job.reader.cancel(); }catch(e){} }
+  job.controllers = []; job.reader = null;
+  renderDownloads();
+}
+document.getElementById("btn-add-url").addEventListener("click", ()=>{
+  const url = document.getElementById("url-custom").value.trim();
+  if(!url || !/^https?:\/\//i.test(url)){ alert("Cole uma URL válida começando com http:// ou https://"); return; }
+  const name = decodeURIComponent(url.split("/").pop().split("?")[0] || "arquivo");
+  startDownload({ id:"url:"+url, title:name, console:"URL direta", type:"Documento", size:null, sha1:null, url, source:"url", desc:"Download direto por URL." });
+  document.getElementById("url-custom").value = "";
+});
+document.getElementById("btn-limpar-concluidos").addEventListener("click", ()=>{
+  downloads = downloads.filter(d=>d.status!=="concluido");
+  renderDownloads();
+});
+
+/* ================= Biblioteca ================= */
+function renderBiblioteca(){
+  const q = document.getElementById("q-lib").value.trim().toLowerCase();
+  const c = document.getElementById("f-lib-console").value;
+  const lista = biblioteca.filter(b => (!q || b.title.toLowerCase().includes(q)) && (!c || b.console===c));
+  const el = document.getElementById("lista-biblioteca");
+  if(!lista.length){ el.innerHTML = `<p class="small">Biblioteca vazia — adicione itens do catálogo com “＋ Biblioteca”.</p>`; return; }
+  el.innerHTML = lista.map(b=>`<div class="item" data-id="${esc(b.id)}">
+    <h3>${esc(b.title)}</h3>
+    <p class="meta"><span class="badge console">${esc(b.console)}</span> <span class="badge">${esc(b.type)}</span> ${b.year||""} · ${esc(b.sizeLabel||fmtBytes(b.size))} ${b.sha1?`· <span class="mono">SHA-1 ${esc(b.sha1.slice(0,12))}…</span>`:""}</p>
+    <p>${esc(b.desc||"")}</p>
+    <div class="row"><button data-act="baixar" class="primary">⬇ Baixar</button><button data-act="remover">🗑 Remover</button></div>
+  </div>`).join("");
+}
+document.getElementById("lista-biblioteca").addEventListener("click", ev=>{
+  const btn = ev.target.closest("button"); if(!btn) return;
+  const card = ev.target.closest(".item");
+  const item = biblioteca.find(b=>b.id===card.dataset.id); if(!item) return;
+  if(btn.dataset.act==="baixar") startDownload(item);
+  else { biblioteca = biblioteca.filter(b=>b.id!==item.id); save(LS_LIB, biblioteca); renderCatalogo(); renderBiblioteca(); }
+});
+["q-lib","f-lib-console"].forEach(id=>document.getElementById(id).addEventListener("input", renderBiblioteca));
+document.getElementById("btn-export-lib").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify({ app:"vstation", version:"1.0.0", exported:new Date().toISOString(), library:biblioteca, favorites:favoritos }, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "vstation-biblioteca.json";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+document.getElementById("btn-import-lib").addEventListener("click", ()=>document.getElementById("file-import-lib").click());
+document.getElementById("file-import-lib").addEventListener("change", async ev=>{
+  const f = ev.target.files[0]; if(!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    if(j.app!=="vstation" || !Array.isArray(j.library)) throw new Error("formato inválido");
+    biblioteca = j.library; favoritos = Array.isArray(j.favorites)?j.favorites:favoritos;
+    save(LS_LIB, biblioteca); save(LS_FAV, favoritos);
+    fillConsoleSelects(); renderCatalogo(); renderBiblioteca();
+    alert("Biblioteca importada: "+biblioteca.length+" item(ns).");
+  }catch(e){ alert("JSON inválido ou de outro app — nada foi alterado. ("+e.message+")"); }
+  ev.target.value = "";
+});
+
+/* ================= Ferramentas: checksum ================= */
+document.getElementById("btn-hash").addEventListener("click", async ()=>{
+  const f = document.getElementById("file-hash").files[0];
+  const out = document.getElementById("hash-resultado");
+  if(!f){ out.textContent = "Escolha um arquivo primeiro."; return; }
+  const algo = document.getElementById("hash-algo").value;
+  out.textContent = "Calculando "+algo+" de "+f.name+" ("+fmtBytes(f.size)+")…";
+  const buf = await f.arrayBuffer();
+  const h = await sha(algo, buf);
+  const esp = document.getElementById("hash-esperado").value.trim().toLowerCase();
+  out.innerHTML = algo+": <b>"+h+"</b>" + (esp ? (esp===h ? ' <span class="ok">✓ confere com o esperado</span>' : ' <span class="bad">⚠ diverge do esperado ('+esc(esp)+')</span>') : "");
+});
+
+/* ================= Ferramentas: ZIP (stored + deflate, no navegador) ================= */
+function findEOCD(u8){
+  const sig = [0x50,0x4b,0x05,0x06];
+  for(let i=u8.length-22; i>=0; i--){
+    if(u8[i]===sig[0]&&u8[i+1]===sig[1]&&u8[i+2]===sig[2]&&u8[i+3]===sig[3]) return i;
+  }
+  return -1;
+}
+function u16(dv,o){ return dv.getUint16(o,true); }
+function u32(dv,o){ return dv.getUint32(o,true); }
+function parseZip(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  const eocd = findEOCD(u8);
+  if(eocd<0) throw new Error("não é um .zip válido (fim de diretório não encontrado)");
+  const count = u16(dv, eocd+10), cdOff = u32(dv, eocd+16);
+  const entries = [];
+  let p = cdOff;
+  for(let i=0;i<count;i++){
+    if(u32(dv,p)!==0x02014b50) throw new Error("diretório central inválido");
+    const method = u16(dv,p+10), csize = u32(dv,p+20), usize = u32(dv,p+24);
+    const nlen = u16(dv,p+28), elen = u16(dv,p+30), clen = u16(dv,p+32), lho = u32(dv,p+42);
+    const name = new TextDecoder().decode(u8.slice(p+46, p+46+nlen));
+    entries.push({ name, method, csize, usize, lho });
+    p += 46+nlen+elen+clen;
+  }
+  return entries;
+}
+async function extractZipEntry(buf, entry){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  const p = entry.lho;
+  if(u32(dv,p)!==0x04034b50) throw new Error("cabeçalho local inválido para "+entry.name);
+  const nlen = u16(dv,p+26), elen = u16(dv,p+28);
+  const start = p+30+nlen+elen;
+  const data = u8.slice(start, start+entry.csize);
+  if(entry.method===0) return data;
+  if(entry.method===8){
+    const ds = new DecompressionStream("deflate-raw");
+    const out = await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  throw new Error("método de compressão "+entry.method+" não suportado (só stored e deflate)");
+}
+let zipAtual = null; // {buf, entries, name}
+async function explorarZipBlob(blob, name){
+  const buf = await blob.arrayBuffer();
+  mostrarZip(buf, name||"arquivo.zip");
+  document.querySelector('nav button[data-tab="ferramentas"]').click();
+}
+async function mostrarZip(buf, name){
+  const el = document.getElementById("zip-lista");
+  try{
+    const entries = parseZip(buf);
+    zipAtual = { buf, entries, name };
+    el.innerHTML = `<p><b>${esc(name)}</b> — ${entries.length} arquivo(s) dentro:</p>
+      <table><tr><th>Arquivo</th><th>Método</th><th>Tamanho</th><th></th></tr>
+      ${entries.map((e,i)=>`<tr><td class="mono">${esc(e.name)}</td><td>${e.method===0?"stored":e.method===8?"deflate":"método "+e.method}</td><td>${fmtBytes(e.usize)}</td><td>${e.name.endsWith("/")?"":`<button data-zip="${i}">Extrair</button>`}</td></tr>`).join("")}
+      </table>`;
+  }catch(e){
+    el.innerHTML = `<p class="bad">Não consegui abrir este .zip: ${esc(e.message)}</p>`;
+    zipAtual = null;
+  }
+}
+document.getElementById("file-zip").addEventListener("change", async ev=>{
+  const f = ev.target.files[0]; if(!f) return;
+  mostrarZip(await f.arrayBuffer(), f.name);
+  ev.target.value = "";
+});
+document.getElementById("zip-lista").addEventListener("click", async ev=>{
+  const btn = ev.target.closest("button[data-zip]"); if(!btn || !zipAtual) return;
+  const entry = zipAtual.entries[+btn.dataset.zip];
+  try{
+    const data = await extractZipEntry(zipAtual.buf, entry);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data]));
+    a.download = entry.name.split("/").pop();
+    document.body.appendChild(a); a.click(); a.remove();
+    btn.textContent = "✓ extraído ("+fmtBytes(data.length)+")";
+  }catch(e){ alert("Falha ao extrair "+entry.name+": "+e.message); }
+});
+
+/* ================= Init ================= */
+fillConsoleSelects();
+renderCatalogo();
+renderBiblioteca();
+renderDownloads();
+
+/* Hook de testes (não muda nada no uso normal) */
+window.VF = {
+  getState: ()=>({ catalogo:catalogo.map(i=>({id:i.id,title:i.title,console:i.console,type:i.type})),
+    biblioteca, favoritos,
+    downloads: downloads.map(d=>({ id:d.id, title:d.item.title, status:d.status, received:d.received, total:d.total, sha1:d.sha1, parts:d.parts.map(p=>({done:p.done,received:p.received})) })),
+    zip: zipAtual ? { name:zipAtual.name, entries:zipAtual.entries.map(e=>e.name) } : null }),
+  example: EXEMPLO
+};
+</script>
+</body>
+</html>

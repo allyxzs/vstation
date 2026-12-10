@@ -6,7 +6,7 @@
 
 Monte sua biblioteca de jogos direto no navegador — catálogo do Internet Archive, downloads segmentados com pausa e retomada, verificação de checksum e extração de .zip — sem instalar nada, sem servidor.
 
-> **Só fontes legais.** O VStation usa apenas coleções **públicas, homebrew e de domínio público do Internet Archive**. Ele **não** baixa jogos comerciais, **não** acessa o NoPayStation e **não** descriptografa nada. Inspirado na ideia do NexPS (hub + gerenciador de downloads), sem a parte de pirataria.
+> **Só fontes legais.** O VStation usa apenas coleções **públicas, homebrew e de domínio público do Internet Archive**. Ele **não** baixa jogos comerciais e **não** descriptografa nada.
 
 ![Demonstração](assets/demo.gif)
 
@@ -15,7 +15,7 @@ Monte sua biblioteca de jogos direto no navegador — catálogo do Internet Arch
 - **Catálogo** — 8 itens de exemplo embutidos (Freedoom, SuperTux, Battle for Wesnoth, OpenTTD, Pong homebrew, 2048, Colobot e 0 A.D.), que funcionam até offline; busca por nome, filtros por console e por tipo.
 - **Busca no Archive.org** — usa a API pública do Internet Archive (`advancedsearch.php` + `metadata/<id>`): busca coleções públicas, adiciona os resultados ao catálogo e lista os arquivos de cada item (nome, tamanho e SHA-1 quando disponível) para baixar.
 - **Biblioteca** — salve itens com “＋ Biblioteca”, favorite com ★, busque e filtre por console; tudo com autosave no navegador e exportar/importar JSON com validação.
-- **Gerenciador de downloads** — barra de progresso real (streaming), velocidade e tempo estimado; downloads **segmentados em 4 partes em paralelo** quando o servidor aceita `Range` (a mesma ideia do curl multi do NexPS); **pausar e retomar** sem baixar nada duas vezes (retoma do byte exato com `Range`); cancelar; ou cole uma URL direta de arquivo.
+- **Gerenciador de downloads** — barra de progresso real (streaming), velocidade e tempo estimado; downloads **segmentados em 4 partes em paralelo** quando o servidor aceita `Range`; **pausar e retomar** sem baixar nada duas vezes (retoma do byte exato com `Range`); cancelar; ou cole uma URL direta de arquivo.
 - **Verificação de checksum** — SHA-1/SHA-256 do arquivo baixado (WebCrypto) comparado com o informado nos metadados do Archive.org quando disponível, com aviso quando diverge.
 - **Explorar .zip** — lista os arquivos dentro de um `.zip` (entradas stored e deflate) e extrai entradas no navegador, sem servidor.
 - **Logo oficial** no cabeçalho (banner com a palavra “vstation” sobre o gradiente preto → vermelho, arte enviada pela Allyson), junto com o **mascote Lia**, com o mesmo mapa 16×16 dos outros Forges.

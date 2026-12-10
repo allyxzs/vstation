@@ -103,7 +103,7 @@
         <button id="btn-add-url" class="primary">＋ Adicionar download</button>
         <button id="btn-limpar-concluidos" class="ghost">Limpar concluídos</button>
       </div>
-      <p class="small">Downloads segmentados em 4 partes em paralelo quando o servidor aceita <span class="mono">Range</span> (como o NexPS fazia com curl multi). Pausar e retomar usa <span class="mono">Range</span> — nada é baixado duas vezes.</p>
+      <p class="small">Downloads segmentados em 4 partes em paralelo quando o servidor aceita <span class="mono">Range</span>. Pausar e retomar usa <span class="mono">Range</span> — nada é baixado duas vezes.</p>
     </div>
     <div id="lista-downloads"><p class="small">Nenhum download ainda. Adicione um item do catálogo ou cole uma URL.</p></div>
   </section>
@@ -178,7 +178,7 @@ const EXEMPLO = [
   { id:"ex-colobot", title:"Colobot: Gold Edition", console:"PC", type:"Jogo", year:2023, size:98000000, sizeLabel:"98 MB", sha1:null, url:"https://archive.org/download/colobot/colobot-gold.zip", source:"exemplo", desc:"Jogo educativo de programação com robôs — código aberto, originalmente da Epsitec." },
   { id:"ex-0ad", title:"0 A.D. — Empires Ascendant", console:"PC", type:"Jogo", year:2024, size:640000000, sizeLabel:"640 MB", sha1:null, url:"https://archive.org/download/0ad/0ad-0.27.zip", source:"exemplo", desc:"Jogo de estratégia em tempo real sobre a Antiguidade — gratuito e de código aberto." }
 ];
-const SEGMENTOS = 4; // partes paralelas, como o curl multi do NexPS
+const SEGMENTOS = 4; // partes paralelas
 const LS_LIB = "vstation_library_v1", LS_FAV = "vstation_favs_v1";
 
 /* ================= Estado ================= */
